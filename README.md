@@ -145,7 +145,7 @@ void welcome()
 }
 double calc_q(double X) {
 	if (X < a) {
-		X = b * sqrt(X - a + c);
+		X = b * sqrt(X - a + c) + b;
 	}
 	else if (X >= a && X <= d) {
 		X = a * (X - f) + g;
