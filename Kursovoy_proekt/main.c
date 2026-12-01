@@ -1,6 +1,7 @@
 ﻿#include <stdio.h>
 #include <locale.h>
 #include <math.h>
+
 #define a 2.0
 #define b 5.0
 #define c 1.0
@@ -17,6 +18,7 @@
 #define state_low 1      // Q ниже нормы
 #define state_high 2     // Q выше нормы
 
+
 void welcome();
 double calc_q(double X);
 void result();
@@ -25,14 +27,55 @@ int control_q(double Q);
 const char* state_name(int state);
 void print_test(double X, double manual_q);
 void run_tests();
+int read_line(FILE* in, char* line, int size);
+void open_file(const char* name);
+void show_menu();
+
+char file_name[100] = "test.txt";
+int only_alarms = 0;  //показывать все, если 1, то показывать только тревоги
+
 
 int main(void) {
 	setlocale(LC_ALL, "RUS");
-	welcome();
-	result();
-	run_tests();
+	setlocale(LC_NUMERIC, "C");   // дробные числа пишутся с точкой
+
+	char line[100];
+	int choice = -1;
+
+	while (choice != 0) {         // повторять, пока не выбран выход
+		show_menu();
+		if (read_line(stdin, line, 100) == 0) {
+			break;
+		}
+		choice = -1;
+		sscanf(line, "%d", &choice);
+
+		if (choice == 1) {
+			open_file(file_name);
+		}
+		else if (choice == 2) {
+			printf("  Имя файла: ");
+			read_line(stdin, file_name, 100);
+		}
+		else if (choice == 3) {
+			only_alarms = !only_alarms;      // 0 станет 1, а 1 станет 0
+			printf("  Режим изменён\n");
+		}
+		else if (choice == 4) {
+			welcome();
+			result();
+			read_line(stdin, line, 100);     // убрать Enter после scanf
+		}
+		else if (choice == 5) {
+			run_tests();
+		}
+		else if (choice != 0) {
+			printf("  Нет такого пункта\n");
+		}
+	}
 	return 0;
 }
+
 
 void welcome()
 {
@@ -139,4 +182,72 @@ void run_tests()
 		print_test(test_x[i], manual_q[i]);
 	}
 	print_test(0.50, 0.0);   // пример недопустимого значения
+}
+
+int read_line(FILE* in, char* line, int size)
+{
+	if (fgets(line, size, in) == NULL) {
+		return 0;
+	}
+	for (int i = 0; line[i] != '\0'; i++) {
+		if (line[i] == '\n') {
+			line[i] = '\0';
+		}
+	}
+	return 1;
+}
+
+void open_file(const char* name)
+{
+	FILE* in = fopen(name, "r");
+	if (in == NULL) {
+		printf("  Ошибка: не удалось открыть файл %s\n", name);
+		return;
+	}
+	char line[100]; // место для одной строки
+	char extra;     // место для лишнего символа если он окажется после числа
+	double X;
+	int count = 0; // счетчик записей
+	while (read_line(in, line, 100) == 1) {
+		if (line[0] == '\0') {           // пустая строка
+			continue;
+		}
+		count++;
+
+		if (sscanf(line, "%lf %c", &X, &extra) != 1) {
+			printf("  %d) ОШИБКА: это не число\n", count);
+			continue;
+		}
+		if (is_valid_x(X) == 0) {
+			printf("  %d) X = %.2lf ОШИБКА: вне диапазона\n", count, X);
+			continue;
+		}
+
+		double Q = calc_q(X);
+		int state = control_q(Q);
+
+		if (only_alarms == 0 || state != state_normal) {
+			printf("  %d) X = %.2lf  Q = %.2lf  %s\n", count, X, Q, state_name(state));
+		}
+	}
+
+	if (count == 0) {
+		printf("  Файл пуст\n");
+	}
+	else {
+		printf("  Конец файла. Записей: %d\n", count);
+	}
+	fclose(in);
+}
+
+void show_menu()
+{
+	printf("\n  Файл: %s\n", file_name);
+	printf("  1 - обработать файл\n");
+	printf("  2 - выбрать другой файл\n");
+	printf("  3 - показывать всё / только тревоги\n");
+	printf("  4 - ввести X вручную\n");
+	printf("  5 - тесты\n");
+	printf("  0 - выход\n");
+	printf("  Ваш выбор: ");
 }
