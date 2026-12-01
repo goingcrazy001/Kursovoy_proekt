@@ -3,33 +3,55 @@
 
 #include <stdio.h>
 
-#define a 2.0
-#define b 5.0
-#define c 1.0
-#define d 7.0
-#define e 4.0
-#define f 4.5
-#define g 50.0
-#define h 60.0
-#define low_limit 1.0
-#define high_limit 21.0
-#define q_base 50.0       // Q0
-#define q_tolerance 0.03  // 3 %
-#define state_normal 0   // норма
-#define state_low 1      // Q ниже нормы
-#define state_high 2     // Q выше нормы
+// Границы допустимого диапазона X
+#define X_MIN 1.0
+#define X_MAX 21.0
 
+// Границы участков кусочной функции
+#define X_BRANCH1 2.0 
+#define X_BRANCH2 7.0 
 
-void welcome();
+// Первая ветвь: SQRT_CH * sqrt(X - X_BRANCH1 + SQRT_SHIFT) + SQRT_CH
+#define SQRT_CH  5.0
+#define SQRT_SHIFT  1.0
+
+// Вторая ветвь: X_BRANCH1 * (X - LINEAR_CENTER) + LINEAR_OFFSET
+#define LINEAR_CENTER 4.5
+#define LINEAR_OFFSET 50.0
+
+// Третья ветвь: LOG_SCALE * log(X - X_BRANCH2 + X_BRANCH1) + LOG_OFFSET
+#define LOG_SCALE  4.0
+#define LOG_OFFSET 60.0
+
+// Параметры контроля
+#define Q_BASE      50.0   // базовое значение Q
+#define Q_TOLERANCE 0.03   // допуск: 3 %
+
+#define REPORT_NAME "report.txt"   // файл, в который записываются результаты
+
+#define LINE_SIZE 100      // размер буфера для строки
+
+// Состояния технологического процесса
+typedef enum {
+	STATE_NORMAL,   // Q в пределах допуска
+	STATE_LOW,      // Q ниже нормы
+	STATE_HIGH      // Q выше нормы
+} ProcessState;
+
+// Настройки программы (определены в main.c, меняются через меню)
+extern char file_name[LINE_SIZE];
+extern int only_alarms;
+
 double calc_q(double X);
-void result();
 int is_valid_x(double X);
-int control_q(double Q);
-const char* state_name(int state);
-void print_test(double X, double manual_q);
-void run_tests();
+ProcessState control_q(double Q);
+const char* state_name(ProcessState state);
+int read_x_from_stdin(double* out);
+void report_measurement(double X);
+void run_tests(void);
 int read_line(FILE* in, char* line, int size);
+void log_result(FILE* out, int index, double X, double Q, ProcessState state);
 void open_file(const char* name);
-void show_menu(const char* file_name);
+void show_menu(const char* current_file);
 
 #endif
