@@ -57,12 +57,12 @@ int control_q(double Q)
 	double limit = q_tolerance * q_base;      // 1.5
 
 	if (fabs(diff) <= limit) {
-		return state_normal;                  // отклонение допустимое: вернуть 0
+		return state_normal;                 
 	}
 	if (diff < 0) {
-		return state_low;                    // Q меньше 50: вернуть 1 
+		return state_low;                   
 	}
-	return state_high;                       // Q больше 50: вернуть 2
+	return state_high;                     
 }
 
 const char* state_name(int state)
