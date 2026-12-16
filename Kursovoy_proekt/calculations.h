@@ -28,7 +28,7 @@
 #define Q_TOLERANCE 0.03   // допуск: 3 %
 
 #define REPORT_NAME "report.txt"   // файл, в который записываются результаты
-
+#define STOP_WORD   "S"            // строка, которой заканчивается ввод с клавиатуры
 #define LINE_SIZE 100      // размер буфера для строки
 
 // Состояния технологического процесса
@@ -42,16 +42,29 @@ typedef enum {
 extern char file_name[LINE_SIZE];
 extern int only_alarms;
 
+// Расчёт и контроль
 double calc_q(double X);
 int is_valid_x(double X);
 ProcessState control_q(double Q);
 const char* state_name(ProcessState state);
-int read_x_from_stdin(double* out);
-void report_measurement(double X);
-void run_tests(void);
+
+// Ввод
 int read_line(FILE* in, char* line, int size);
-void log_result(FILE* out, int index, double X, double Q, ProcessState state);
-void open_file(const char* name);
+int is_number(const char* text);
+double parse_double(const char* text);
+int read_menu_choice(void);
+
+// Вывод
+void print_result(FILE* stream, int index, double X, double Q, ProcessState state);
+void print_error(FILE* stream, int index, const char* reason);
+void print_summary(FILE* stream, int count);
 void show_menu(const char* current_file);
+
+// Обработка данных
+int process_stream(FILE* in, FILE* out);
+void process_file(const char* name);
+void process_stdin(void);
+void process_manual_input(void);
+void run_tests(void);
 
 #endif
