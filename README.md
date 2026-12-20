@@ -210,32 +210,51 @@ $\boxed{Q(10)\approx66.44}$
 Текстовый файл, на каждой строке одно значение X (%). Дробная часть отделяется точкой. По умолчанию читается `test.txt`, расположенный в папке проекта. Файл `data.txt` содержит 40 измерений, `empty.txt` — пустой.
  
 ### Чтение файла
-Файл открывается функцией `fopen`, читается по одной строке функцией `read_line` и закрывается функцией `fclose`.
-
+Файл открывается функцией `fopen`, читается по одной строке функцией `read_line` и закрывается функцией `fclose`. Строка читается посимвольно функцией `getc` до символа `\n` или конца потока. Функция `is_number` проверяет, что в строке только цифры и не более одной точки, а `parse_double` собирает значение из цифр (`3.25` → `325 / 100`).
+ 
+### Чтение со стандартного потока ввода
+Функции `process_stream(FILE* in, FILE* out)` передаётся любой поток. Для файла это `FILE*` от `fopen`, для клавиатуры — `stdin`. Режим включается пунктом меню 6. Отчёт при этом не ведётся (в `process_stream` передаётся `NULL`), результаты выводятся только на экран сразу после ввода каждой строки. Ввод заканчивается символом `S`.
+ 
 ### Блок-схема чтения из потока
-<img width="497" height="977" alt="image" src="https://github.com/user-attachments/assets/6b0b6a12-453a-4c09-b146-00327536af11" />
 
-[Ссылка на блок-схему](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&title=open_file_flowchart_fixed%20(1).drawio&dark=auto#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)
+ 
+[Ссылка на блок-схему]()
+
 ### Порядок обработки измерения
-Прочитать строку → получить X → проверить диапазон → вычислить Q → определить состояние → вывести результат → перейти к следующей строке.
+Прочитать строку → проверить, что это число → получить X → проверить диапазон → вычислить Q → определить состояние → вывести результат → перейти к следующей строке. 
+ 
+### Распределение обязанностей между функциями
+| Функция | Что делает |
+|:--|:--|
+| `process_file(name)` | только открывает входной файл и отчёт, вызывает `process_stream`, выводит итог, закрывает файлы |
+| `process_stream(in, out)` | только цикл обработки записей потока, возвращает число записей |
+| `process_stdin()` | обрабатывает значения, введённые с клавиатуры (стандартный поток ввода) |
+| `process_manual_input()` | запрос X, проверка, вывод результата |
+| `print_result(stream, index, X, Q, state)` | форматирует строку с результатом; вызывается для экрана, файла отчёта и ручного ввода (при `index = 0` номер записи не печатается) |
+| `print_error(stream, index, reason)` | форматирует сообщение об ошибочной записи (экран и отчёт) |
+| `print_summary(stream, count)` | итог: «Конец файла. Записей: N» или «Файл пуст» |
+| `read_line`, `is_number`, `parse_double` | посимвольное чтение строки и ручной разбор числа |
+| `read_menu_choice()` | чтение пункта меню|
+| `calc_q`, `is_valid_x`, `control_q`, `state_name` | расчёт Q, проверка диапазона, определение состояния, текст состояния |
+| `show_menu`, `run_tests` | вывод меню, тестовые значения |
  
 ### Управление программой
 | Пункт меню | Действие |
 |:--:|:--|
 | 1 | обработать файл |
 | 2 | выбрать другой файл |
-| 3 | показывать все записи или только тревоги и ошибки |
+| 3 | показывать всё / только тревоги |
 | 4 | ввести X вручную |
 | 5 | запустить тесты |
+| 6 | обработать ввод с клавиатуры (стандартный поток ввода) |
 | 0 | выход |
  
 Настройки хранятся в глобальных переменных `file_name` и `only_alarms`.
-
-### Запись результатов в файл
-При обработке файла результаты выводятся на экран и одновременно записываются в файл отчёта `report.txt`. Файл открывается в режиме `"w"`, то есть перезаписывается при каждой обработке. Строка с результатом измерения записывается функцией `log_result`.
  
-В отчёт всегда попадают все записи, включая ошибки. Режим «только тревоги» влияет только на экран.
-
+### Запись результатов в файл
+При обработке файла результаты выводятся на экран и одновременно записываются в файл отчёта `report.txt`. Файл открывается в режиме `"w"`, то есть перезаписывается при каждой обработке. Строки с результатами выводит функция `print_result`, с ошибками — `print_error`.
+В отчёт всегда попадают все записи, включая ошибки. Режим «только тревоги» влияет только на экран. При вводе с клавиатуры отчёт не ведётся.
+ 
 ### Проверка на малом файле
 | Запись | Ожидаемое Q | Ожидаемый результат |
 |:--:|:--:|:--|
@@ -249,14 +268,14 @@ $\boxed{Q(10)\approx66.44}$
  
 Содержимое `report.txt` после обработки `test.txt`:
 ```
-1) X = 4.50  Q = 50.00  НОРМА
-2) X = 3.25  Q = 47.50  ТРЕВОГА: Q ниже нормы
-3) X = 10.00  Q = 66.44  ТРЕВОГА: Q выше нормы
-4) X = 3.75  Q = 48.50  НОРМА
-5) X = 5.25  Q = 51.50  НОРМА
-6) ОШИБКА: это не число
-7) X = 25.00 ОШИБКА: вне диапазона
-Конец файла. Записей: 7
+  1) X = 4.50  Q = 50.00  НОРМА
+  2) X = 3.25  Q = 47.50  ТРЕВОГА: Q ниже нормы
+  3) X = 10.00  Q = 66.44  ТРЕВОГА: Q выше нормы
+  4) X = 3.75  Q = 48.50  НОРМА
+  5) X = 5.25  Q = 51.50  НОРМА
+  6) ОШИБКА: это не число
+  7) ОШИБКА: вне диапазона
+  Конец файла. Записей: 7
 ```
 ### Обработка ошибок
 | Ситуация | Реакция программы |
@@ -266,6 +285,8 @@ $\boxed{Q(10)\approx66.44}$
 | Имя отчёта совпадает с именем входного файла | сообщение об ошибке, входной файл не затирается |
 | Запись не является числом | сообщение, переход к следующей строке |
 | X вне диапазона 1–21 | сообщение, Q не вычисляется |
+| Конец ввода с клавиатуры | выводится итог, программа возвращается в меню |
+| Некорректный пункт меню | сообщение «Такого пункта нет» |
 | Пустая строка | пропускается |
 | Пустой файл | сообщение «Файл пуст» |
 | Конец файла | выводится количество записей |
@@ -285,8 +306,11 @@ $\boxed{Q(10)\approx66.44}$
   3 - показывать всё / только тревоги
   4 - ввести X вручную
   5 - тесты
+  6 - обработать ввод с клавиатуры
   0 - выход
+
   Ваш выбор: 1
+
   1) X = 3.91  Q = 48.82  НОРМА
   2) X = 4.10  Q = 49.20  НОРМА
   3) X = 4.22  Q = 49.44  НОРМА
@@ -342,9 +366,33 @@ $\boxed{Q(10)\approx66.44}$
   Отчёт записан в файл report.txt
 ```
  
+Ввод с клавиатуры (пункт 6), ввод закончен символом `S`:
+```
+  Вводите X по одному в строке. Конец ввода: S
+1
+  1) X = 1.00  Q = 5.00  ТРЕВОГА: Q ниже нормы
+4
+  2) X = 4.00  Q = 49.00  НОРМА
+6
+  3) X = 6.00  Q = 53.00  ТРЕВОГА: Q выше нормы
+23
+  4) ОШИБКА: вне диапазона
+xyz
+  5) ОШИБКА: это не число
+S
+  Конец файла. Записей: 5
+```
+Ручной ввод (пункт 4):
+```
+  Введите концентрацию кислорода X (%): 5
+
+  X = 5.00  Q = 51.00  НОРМА
+```
+
 ## Информация о разработчике
 ```
 Имя: Харитонов Дмитрий Олегович
 Группа: бИЦТ-261
 Вариант: 32
 ```
+ 
