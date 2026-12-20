@@ -28,8 +28,12 @@
 #define Q_TOLERANCE 0.03   // допуск: 3 %
 
 #define REPORT_NAME "report.txt"   // файл, в который записываются результаты
-#define STOP_WORD   "S"            // строка, которой заканчивается ввод с клавиатуры
+#define STOP_WORD   "S"            // символ, которой заканчивается ввод с клавиатуры
 #define LINE_SIZE 100      // размер буфера для строки
+
+// Параметры статистики
+#define N_MEASUREMENTS 40  // объём массива Q[]
+#define STAT_COUNT     14  // объём подмассива Q[1..14]
 
 // Состояния технологического процесса
 typedef enum {
@@ -50,8 +54,7 @@ const char* state_name(ProcessState state);
 
 // Ввод
 int read_line(FILE* in, char* line, int size);
-int is_number(const char* text);
-double parse_double(const char* text);
+int parse_number(const char* text, double* value);
 int read_menu_choice(void);
 
 // Вывод
@@ -60,10 +63,16 @@ void print_error(FILE* stream, int index, const char* reason);
 void print_summary(FILE* stream, int count);
 void show_menu(const char* current_file);
 
+// Статистика
+void accumulate_q(double* q, int* q_count, double value);
+double calc_mean(const double* q, int n);
+double calc_stddev(const double* q, int n);
+void print_statistics(const double* q, int q_count);
+
 // Обработка данных
-int process_stream(FILE* in, FILE* out);
-void process_file(const char* name);
-void process_stdin(void);
+int process_stream(FILE* in, FILE* out, int stop_on_word, double* q, int* q_count);
+void process_file(const char* name, double* q, int* q_count);
+void process_stdin(double* q, int* q_count);
 void process_manual_input(void);
 void run_tests(void);
 

@@ -10,6 +10,8 @@ int main(void) {
 	setlocale(LC_NUMERIC, "C");   // дробные числа пишутся с точкой
 
 	int choice = -1;
+	double Q[N_MEASUREMENTS];     // массив показаний Q[]
+	int q_count = 0;              // сколько значений накоплено
 
 	while (choice != 0) {         // повторять, пока не выбран выход
 		show_menu(file_name);
@@ -17,7 +19,7 @@ int main(void) {
 		printf("\n");
 
 		if (choice == 1) {
-			process_file(file_name);
+			process_file(file_name, Q, &q_count);
 			printf("\n");
 		}
 		else if (choice == 2) {
@@ -39,7 +41,11 @@ int main(void) {
 			printf("\n");
 		}
 		else if (choice == 6) {
-			process_stdin();
+			process_stdin(Q, &q_count);
+			printf("\n");
+		}
+		else if (choice == 7) {
+			print_statistics(Q, q_count);
 			printf("\n");
 		}
 		else if (choice != 0) {

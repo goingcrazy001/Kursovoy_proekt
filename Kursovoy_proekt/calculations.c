@@ -1,5 +1,6 @@
 ﻿#include "calculations.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 // Вычисляет индикатор Q по кусочной функции варианта.
@@ -7,15 +8,12 @@
 // Возвращает: значение индикатора Q.
 double calc_q(double X) {
 	if (X < X_BRANCH1) {
-		X = SQRT_CH * sqrt(X - X_BRANCH1 + SQRT_SHIFT) + SQRT_CH;
+		return SQRT_CH * sqrt(X - X_BRANCH1 + SQRT_SHIFT) + SQRT_CH;
 	}
-	else if (X >= X_BRANCH1 && X <= X_BRANCH2) {
-		X = X_BRANCH1 * (X - LINEAR_CENTER) + LINEAR_OFFSET;
+	if (X <= X_BRANCH2) {
+		return X_BRANCH1 * (X - LINEAR_CENTER) + LINEAR_OFFSET;
 	}
-	else if (X > X_BRANCH2) {
-		X = LOG_SCALE * log(X - X_BRANCH2 + X_BRANCH1) + LOG_OFFSET;
-	}
-	return X;
+	return LOG_SCALE * log(X - X_BRANCH2 + X_BRANCH1) + LOG_OFFSET;
 }
 
 // Проверяет, входит ли X в допустимый диапазон.
@@ -57,73 +55,26 @@ const char* state_name(ProcessState state)
 	return "ТРЕВОГА: Q выше нормы";
 }
 
-// Читает одну строку из потока посимвольно (getc) до '\n' или конца потока.
-// Указатель на буфер нужен, чтобы вернуть прочитанную строку.
+// Читает одну строку из потока функцией fgets и убирает символ конца строки.
 // Параметры: in - поток (файл или stdin); line - буфер для строки; size - размер буфера.
 // Возвращает: 1, если строка прочитана (возможно, пустая), 0 при конце потока.
 int read_line(FILE* in, char* line, int size)
 {
-	int c = getc(in);
-	if (c == EOF) {
+	if (fgets(line, size, in) == NULL) {
 		return 0;
 	}
-	int length = 0;
-	while (c != EOF && c != '\n') {
-		if (length < size - 1) {
-			line[length] = (char)c;
-			length++;
-		}
-		c = getc(in);
-	}
-	line[length] = '\0';
+	line[strcspn(line, "\r\n")] = '\0';
 	return 1;
 }
 
-// Проверяет, что строка - неотрицательное десятичное число: цифры и не более одной точки.
-// Параметры: text - проверяемая строка.
+// Переводит строку в число функцией strtod. Строка должна быть числом целиком.
+// Параметры: text - строка; value - куда записать число.
 // Возвращает: 1, если строка - число, иначе 0.
-int is_number(const char* text)
+int parse_number(const char* text, double* value)
 {
-	int digits = 0;   // сколько цифр
-	int dots = 0;     // сколько точек
-
-	for (int i = 0; text[i] != '\0'; i++) {
-		if (text[i] >= '0' && text[i] <= '9') {
-			digits++;
-		}
-		else if (text[i] == '.') {
-			dots++;
-		}
-		else {
-			return 0;   // любой другой символ - это не число
-		}
-	}
-	return digits > 0 && dots <= 1;
-}
-
-// Переводит строку в число. Строка должна пройти проверку is_number.
-// Все цифры собираются в одно число, затем оно делится на 10 столько раз,
-// сколько цифр стоит после точки: "3.25" -> 325 / 100.
-// Параметры: text - строка с числом.
-// Возвращает: значение числа.
-double parse_double(const char* text)
-{
-	double value = 0.0;
-	double divisor = 1.0;   // 1, 10, 100, ... по числу знаков после точки
-	int after_dot = 0;      // 1, когда точка уже встретилась
-
-	for (int i = 0; text[i] != '\0'; i++) {
-		if (text[i] == '.') {
-			after_dot = 1;
-		}
-		else {
-			value = value * 10.0 + (text[i] - '0');
-			if (after_dot != 0) {
-				divisor *= 10.0;
-			}
-		}
-	}
-	return value / divisor;
+	char* end;
+	*value = strtod(text, &end);
+	return end != text && *end == '\0';
 }
 
 // Читает из stdin номер пункта меню.
@@ -142,12 +93,12 @@ int read_menu_choice(void)
 }
 
 // Выводит результат одного измерения в поток (на экран или в файл отчёта).
-// Параметры: stream - поток вывода; index - номер записи (0 - без номера);
+// Параметры: stream - поток вывода; index - номер записи (-1 - без номера);
 // X - измерение; Q - индикатор; state - состояние процесса.
 // Возвращает: ничего.
 void print_result(FILE* stream, int index, double X, double Q, ProcessState state)
 {
-	if (index > 0) {
+	if (index != -1) {
 		fprintf(stream, "  %d) ", index);
 	}
 	else {
@@ -180,34 +131,35 @@ void print_summary(FILE* stream, int count)
 // Построчно обрабатывает поток: для каждой записи читает X, проверяет его,
 // вычисляет Q, определяет состояние и выводит результат.
 // На экран записи выводятся с учётом only_alarms, ошибки - всегда.
-// Для stdin цикл заканчивается строкой STOP_WORD.
+// Корректные значения Q накапливаются в массиве q (не более N_MEASUREMENTS).
 // Параметры: in - входной поток (файл или stdin);
-// out - файл отчёта или NULL, если отчёт не нужен.
+// out - файл отчёта или NULL, если отчёт не нужен;
+// stop_on_word - 1, если символ STOP_WORD завершает ввод;
+// q - массив показаний; q_count - число элементов в нём.
 // Возвращает: число записей (пустые строки не считаются).
-int process_stream(FILE* in, FILE* out)
+int process_stream(FILE* in, FILE* out, int stop_on_word, double* q, int* q_count)
 {
 	char line[LINE_SIZE];
 	int count = 0;                // счётчик записей
+
+	*q_count = 0;                 // массив Q[] заполняется заново
 
 	while (read_line(in, line, LINE_SIZE) == 1) {
 		if (line[0] == '\0') {    // пустая строка
 			continue;
 		}
-		if (in == stdin && strcmp(line, STOP_WORD) == 0) {
-			break;                // с клавиатуры: конец ввода
+		if (stop_on_word && strcmp(line, STOP_WORD) == 0) {
+			break;                // конец ввода
 		}
 		count++;
 
 		const char* error = NULL;     // причина ошибки, NULL - ошибки нет
 		double X = 0.0;
-		if (is_number(line)==0) {
+		if (parse_number(line, &X) == 0) {
 			error = "это не число";
 		}
-		else {
-			X = parse_double(line);
-			if (is_valid_x(X)==0) {
-				error = "вне диапазона";
-			}
+		else if (is_valid_x(X) == 0) {
+			error = "вне диапазона";
 		}
 		if (error != NULL) {
 			print_error(stdout, count, error);
@@ -218,8 +170,9 @@ int process_stream(FILE* in, FILE* out)
 		}
 
 		double Q = calc_q(X);
+		accumulate_q(q, q_count, Q);
 		ProcessState state = control_q(Q);
-		if (only_alarms==0 || state != STATE_NORMAL) {
+		if (only_alarms == 0 || state != STATE_NORMAL) {
 			print_result(stdout, count, X, Q, state);
 		}
 		if (out != NULL) {
@@ -231,9 +184,9 @@ int process_stream(FILE* in, FILE* out)
 
 // Обрабатывает файл с измерениями и записывает отчёт в REPORT_NAME.
 // Эта функция только открывает и закрывает файлы, обработку делает process_stream.
-// Параметры: name - имя входного файла.
+// Параметры: name - имя входного файла; q, q_count - массив показаний и его размер.
 // Возвращает: ничего.
-void process_file(const char* name)
+void process_file(const char* name, double* q, int* q_count)
 {
 	if (strcmp(name, REPORT_NAME) == 0) {
 		printf("  Ошибка: файл отчёта совпадает с входным файлом\n");
@@ -251,7 +204,7 @@ void process_file(const char* name)
 		return;
 	}
 
-	int count = process_stream(in, out);
+	int count = process_stream(in, out, 0, q, q_count);
 	print_summary(stdout, count);
 	print_summary(out, count);
 	fclose(in);
@@ -261,12 +214,12 @@ void process_file(const char* name)
 
 // Обрабатывает значения, введённые с клавиатуры (стандартный поток ввода).
 // Отчёт не ведётся. Конец ввода: строка STOP_WORD
-// Параметры: нет.
+// Параметры: q, q_count - массив показаний и его размер.
 // Возвращает: ничего.
-void process_stdin(void)
+void process_stdin(double* q, int* q_count)
 {
 	printf("  Вводите X по одному в строке. Конец ввода: %s \n", STOP_WORD);
-	print_summary(stdout, process_stream(stdin, NULL));
+	print_summary(stdout, process_stream(stdin, NULL, 1, q, q_count));
 }
 
 // Запрашивает X у пользователя, проверяет его и выводит Q и состояние процесса.
@@ -276,18 +229,72 @@ void process_manual_input(void)
 {
 	char line[LINE_SIZE];
 	printf("  Введите концентрацию кислорода X (%%): ");
-	if (read_line(stdin, line, LINE_SIZE) == 0 || !is_number(line)) {
+	double X;
+	if (read_line(stdin, line, LINE_SIZE) == 0 || !parse_number(line, &X)) {
 		printf("\n  Ошибка, введено не число!\n");
 		return;
 	}
-	double X = parse_double(line);
 	if (!is_valid_x(X)) {
 		printf("\n  Ошибка, введенное число лежит не в заданном диапазоне\n");
 		return;
 	}
 	double Q = calc_q(X);
 	printf("\n");
-	print_result(stdout, 0, X, Q, control_q(Q));
+	print_result(stdout, -1, X, Q, control_q(Q));
+}
+
+// Добавляет значение Q в массив показаний, пока в нём есть место.
+// Параметры: q - массив на N_MEASUREMENTS элементов; q_count - число элементов;
+// value - добавляемое значение.
+// Возвращает: ничего.
+void accumulate_q(double* q, int* q_count, double value)
+{
+	if (*q_count < N_MEASUREMENTS) {
+		q[*q_count] = value;
+		(*q_count)++;
+	}
+}
+
+// Вычисляет среднее арифметическое.
+// Параметры: q - массив значений; n - число элементов (больше 0).
+// Возвращает: среднее значение.
+double calc_mean(const double* q, int n)
+{
+	double sum = 0.0;
+	for (int i = 0; i < n; i++) {
+		sum += q[i];
+	}
+	return sum / n;
+}
+
+// Вычисляет среднеквадратическое отклонение (выборочное, делитель n - 1).
+// Параметры: q - массив значений; n - число элементов (больше 1).
+// Возвращает: среднеквадратическое отклонение.
+double calc_stddev(const double* q, int n)
+{
+	double mean = calc_mean(q, n);
+	double sum = 0.0;   // сумма квадратов отклонений
+	for (int i = 0; i < n; i++) {
+		double diff = q[i] - mean;
+		sum += diff * diff;
+	}
+	return sqrt(sum / (n - 1));
+}
+
+// Выводит среднее и СКО по подмассиву Q[1..14] (индексы 0..13).
+// Параметры: q - массив показаний; q_count - число элементов в нём.
+// Возвращает: ничего.
+void print_statistics(const double* q, int q_count)
+{
+	if (q_count < STAT_COUNT) {
+		printf("  Недостаточно данных: накоплено %d, нужно не менее %d.\n", q_count, STAT_COUNT);
+		printf("  Сначала обработайте файл (пункт 1) или ввод с клавиатуры (пункт 6).\n");
+		return;
+	}
+	printf("  Накоплено значений Q: %d из %d\n", q_count, N_MEASUREMENTS);
+	printf("  Статистика по подмассиву Q[1..%d]:\n", STAT_COUNT);
+	printf("  Среднее арифметическое:          %.4f\n", calc_mean(q, STAT_COUNT));
+	printf("  Среднеквадратическое отклонение: %.4f\n", calc_stddev(q, STAT_COUNT));
 }
 
 // Вычисляет Q для набора тестовых X и сравнивает с ручным расчётом.
@@ -333,6 +340,7 @@ void show_menu(const char* current_file)
 	printf("  4 - ввести X вручную\n");
 	printf("  5 - тесты\n");
 	printf("  6 - обработать ввод с клавиатуры\n");
+	printf("  7 - статистика по Q[1..%d]\n", STAT_COUNT);
 	printf("  0 - выход\n\n");
 	printf("  Ваш выбор: ");
 }
