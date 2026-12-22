@@ -24,11 +24,11 @@
 #define LOG_OFFSET 60.0
 
 // Параметры контроля
-#define Q_BASE      50.0   // базовое значение Q
-#define Q_TOLERANCE 0.03   // допуск: 3 %
+#define Q_BASE      50.0   // базовое значение Q по умолчанию
+#define Q_TOLERANCE 0.03   // допуск по умолчанию: 3 %
 
-#define REPORT_NAME "report.txt"   // файл, в который записываются результаты
-#define STOP_WORD   "S"            // символ, которой заканчивается ввод с клавиатуры
+#define REPORT_NAME "report.txt"   // имя файла отчёта по умолчанию
+#define STOP_WORD   "S"            // слово, которым заканчивается ввод с клавиатуры
 #define LINE_SIZE 100      // размер буфера для строки
 
 // Параметры статистики
@@ -42,9 +42,19 @@ typedef enum {
 	STATE_HIGH      // Q выше нормы
 } ProcessState;
 
+// Результат чтения одной записи
+typedef enum {
+	RECORD_OK,          // прочитано число
+	RECORD_NOT_NUMBER,  // в строке не число
+	RECORD_END          // конец ввода
+} RecordStatus;
+
 // Настройки программы (определены в main.c, меняются через меню)
 extern char file_name[LINE_SIZE];
+extern char report_name[LINE_SIZE];
 extern int only_alarms;
+extern double q_base;
+extern double q_tolerance;
 
 // Расчёт и контроль
 double calc_q(double X);
@@ -53,27 +63,29 @@ ProcessState control_q(double Q);
 const char* state_name(ProcessState state);
 
 // Ввод
-int read_line(FILE* in, char* line, int size);
-int parse_number(const char* text, double* value);
+int skip_rest(FILE* in);
+RecordStatus read_record(FILE* in, int stop_on_word, double* X);
 int read_menu_choice(void);
 
 // Вывод
 void print_result(FILE* stream, int index, double X, double Q, ProcessState state);
-void print_error(FILE* stream, int index, const char* reason);
-void print_summary(FILE* stream, int count);
+void report_record(FILE* out, int index, double X, double Q, ProcessState state);
+void report_error(FILE* out, int index, const char* reason);
 void show_menu(const char* current_file);
 
+// Потоковая обработка
+void handle_record(FILE* out, int index, RecordStatus status, double X);
+void process_stream(FILE* in, FILE* out, int stop_on_word);
+int process_file(const char* name);
+void process_manual_input(void);
+
 // Статистика
-void accumulate_q(double* q, int* q_count, double value);
+int load_q_array(const char* name, double* q);
 double calc_mean(const double* q, int n);
 double calc_stddev(const double* q, int n);
-void print_statistics(const double* q, int q_count);
+void print_statistics(const char* name);
 
-// Обработка данных
-int process_stream(FILE* in, FILE* out, int stop_on_word, double* q, int* q_count);
-void process_file(const char* name, double* q, int* q_count);
-void process_stdin(double* q, int* q_count);
-void process_manual_input(void);
+// Тесты
 void run_tests(void);
 
 #endif
