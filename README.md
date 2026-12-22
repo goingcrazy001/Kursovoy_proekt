@@ -210,32 +210,37 @@ $\boxed{Q(10)\approx66.44}$
 Текстовый файл, на каждой строке одно значение X (%). Дробная часть отделяется точкой. По умолчанию читается `test.txt`, расположенный в папке проекта. Файл `data.txt` содержит 40 измерений, `empty.txt` — пустой.
  
 ### Чтение файла
-Файл открывается функцией `fopen`, читается по одной строке функцией `read_line` и закрывается функцией `fclose`. Строка читается посимвольно функцией `getc` до символа `\n` или конца потока. Функция `is_number` проверяет, что в строке только цифры и не более одной точки, а `parse_double` собирает значение из цифр (`3.25` → `325 / 100`).
+Файл открывается функцией `fopen`, читается по одной строке функцией `read_line` и закрывается функцией `fclose`. Функция `read_line` читает строку функцией `fgets` и убирает символ конца строки с помощью `strcspn`. Функция `parse_number` переводит строку в число функцией `strtod` и проверяет, что строка разобрана целиком. Длина строки ограничена буфером `LINE_SIZE` (100 символов).
  
 ### Чтение со стандартного потока ввода
-Функции `process_stream(FILE* in, FILE* out)` передаётся любой поток. Для файла это `FILE*` от `fopen`, для клавиатуры — `stdin`. Режим включается пунктом меню 6. Отчёт при этом не ведётся (в `process_stream` передаётся `NULL`), результаты выводятся только на экран сразу после ввода каждой строки. Ввод заканчивается символом `S`.
+Функции `process_stream` передаётся любой поток. Для файла это `FILE*` от `fopen`, для клавиатуры — `stdin`. Режим включается пунктом меню 6. Отчёт при этом не ведётся (в `process_stream` передаётся `NULL`), результаты выводятся только на экран сразу после ввода каждой строки. Ввод заканчивается строкой `S`: для этого `process_stdin` передаёт в `process_stream` флаг `stop_on_word = 1` (для файла — 0).
  
 ### Блок-схема чтения из потока
-<img width="493" height="970" alt="image" src="https://github.com/user-attachments/assets/d01abba1-915c-428b-82d6-3e77b9740a10" />
+<img width="613" height="953" alt="image" src="https://github.com/user-attachments/assets/a2e307a9-ba33-4a35-923f-fabcc09be0f6" />
 
-[Ссылка на блок-схему](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&title=chtenie.drawio&dark=auto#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)
-
+[Ссылка на блок-схему](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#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)
+ 
+Если `out` не равен `NULL`, сообщения об ошибках и результаты записываются также в файл отчёта.
+ 
 ### Порядок обработки измерения
-Прочитать строку → проверить, что это число → получить X → проверить диапазон → вычислить Q → определить состояние → вывести результат → перейти к следующей строке. 
+Прочитать строку → проверить, что это число → получить X → проверить диапазон → вычислить Q → сохранить Q в массив → определить состояние → вывести результат → перейти к следующей строке. 
  
 ### Распределение обязанностей между функциями
 | Функция | Что делает |
 |:--|:--|
-| `process_file(name)` | только открывает входной файл и отчёт, вызывает `process_stream`, выводит итог, закрывает файлы |
-| `process_stream(in, out)` | только цикл обработки записей потока, возвращает число записей |
-| `process_stdin()` | обрабатывает значения, введённые с клавиатуры (стандартный поток ввода) |
+| `process_file(name, q, q_count)` | только открывает входной файл и отчёт, вызывает `process_stream`, выводит итог, закрывает файлы |
+| `process_stream(in, out, stop_on_word, q, q_count)` | цикл обработки записей потока с накоплением Q, возвращает число записей |
+| `process_stdin(q, q_count)` | обрабатывает значения, введённые с клавиатуры (стандартный поток ввода) |
 | `process_manual_input()` | запрос X, проверка, вывод результата |
-| `print_result(stream, index, X, Q, state)` | форматирует строку с результатом; вызывается для экрана, файла отчёта и ручного ввода (при `index = 0` номер записи не печатается) |
+| `print_result(stream, index, X, Q, state)` | форматирует строку с результатом; вызывается для экрана, файла отчёта и ручного ввода (при `index = -1` номер записи не печатается) |
 | `print_error(stream, index, reason)` | форматирует сообщение об ошибочной записи (экран и отчёт) |
 | `print_summary(stream, count)` | итог: «Конец файла. Записей: N» или «Файл пуст» |
-| `read_line`, `is_number`, `parse_double` | посимвольное чтение строки и ручной разбор числа |
+| `read_line`, `parse_number` | чтение строки (`fgets`) и перевод в число (`strtod`) |
 | `read_menu_choice()` | чтение пункта меню|
 | `calc_q`, `is_valid_x`, `control_q`, `state_name` | расчёт Q, проверка диапазона, определение состояния, текст состояния |
+| `accumulate_q` | добавляет значение Q в массив `Q[]` |
+| `calc_mean`, `calc_stddev` | среднее арифметическое и СКО |
+| `print_statistics` | проверяет объём данных и выводит статистику по `Q[1..14]` |
 | `show_menu`, `run_tests` | вывод меню, тестовые значения |
  
 ### Управление программой
@@ -247,6 +252,7 @@ $\boxed{Q(10)\approx66.44}$
 | 4 | ввести X вручную |
 | 5 | запустить тесты |
 | 6 | обработать ввод с клавиатуры (стандартный поток ввода) |
+| 7 | статистика по Q[1..14] |
 | 0 | выход |
  
 Настройки хранятся в глобальных переменных `file_name` и `only_alarms`.
@@ -307,10 +313,11 @@ $\boxed{Q(10)\approx66.44}$
   4 - ввести X вручную
   5 - тесты
   6 - обработать ввод с клавиатуры
+  7 - статистика по Q[1..14]
   0 - выход
-
+ 
   Ваш выбор: 1
-
+ 
   1) X = 3.91  Q = 48.82  НОРМА
   2) X = 4.10  Q = 49.20  НОРМА
   3) X = 4.22  Q = 49.44  НОРМА
@@ -385,14 +392,67 @@ S
 Ручной ввод (пункт 4):
 ```
   Введите концентрацию кислорода X (%): 5
-
+ 
   X = 5.00  Q = 51.00  НОРМА
 ```
-
+ 
+## Статистический анализ
+ 
+### Накопление данных
+При обработке файла (пункт 1) или ввода с клавиатуры (пункт 6) каждое вычисленное значение $Q$ сохраняется в массив `Q[]` объёмом $N=40$ (константа `N_MEASUREMENTS`). Ошибочные записи в массив не попадают. При каждой новой обработке массив заполняется заново; если значений больше 40, в массив попадают первые 40. Ручной ввод (пункт 4) массив не изменяет.
+ 
+Статистика считается по подмассиву $Q[1..14]$ (в языке C это индексы 0..13, константа `STAT_COUNT`) и выводится пунктом меню 7. Если накоплено меньше 14 значений, программа сообщает, что данных недостаточно.
+ 
+### Формулы
+Среднее арифметическое:
+ 
+$$\bar Q = \frac{1}{n}\sum_{i=1}^{n} Q_i$$
+ 
+Среднеквадратическое отклонение (выборочное):
+ 
+$$S = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}\left(Q_i-\bar Q\right)^2}$$
+ 
+где $n=14$.
+ 
+### Ручной расчёт по data.txt
+Все 14 значений лежат на втором участке функции, поэтому $Q = 2\cdot(X-4.5)+50$.
+ 
+| i | X | Q | Q − Q̄ | (Q − Q̄)² |
+|:--:|:--:|:--:|:--:|:--:|
+| 1 | 3.91 | 48.82 | −1.0843 | 1.1757 |
+| 2 | 4.10 | 49.20 | −0.7043 | 0.4960 |
+| 3 | 4.22 | 49.44 | −0.4643 | 0.2156 |
+| 4 | 5.06 | 51.12 | 1.2157 | 1.4780 |
+| 5 | 4.49 | 49.98 | 0.0757 | 0.0057 |
+| 6 | 3.25 | 47.50 | −2.4043 | 5.7806 |
+| 7 | 3.94 | 48.88 | −1.0243 | 1.0492 |
+| 8 | 4.51 | 50.02 | 0.1157 | 0.0134 |
+| 9 | 4.98 | 50.96 | 1.0557 | 1.1145 |
+| 10 | 4.53 | 50.06 | 0.1557 | 0.0242 |
+| 11 | 5.12 | 51.24 | 1.3357 | 1.7841 |
+| 12 | 6.10 | 53.20 | 3.2957 | 10.8617 |
+| 13 | 4.32 | 49.64 | −0.2643 | 0.0698 |
+| 14 | 3.80 | 48.60 | −1.3043 | 1.7012 |
+ 
+$$\sum Q_i = 698.66, \quad \bar Q = \frac{698.66}{14} \approx 49.9043$$
+ 
+$$\sum (Q_i-\bar Q)^2 \approx 25.7697, \quad S = \sqrt{\frac{25.7697}{13}} \approx 1.4079$$
+ 
+### Вывод программы
+После обработки `data.txt` (пункты 2 и 1) выбран пункт 7:
+```
+  Накоплено значений Q: 40 из 40
+  Статистика по подмассиву Q[1..14]:
+  Среднее арифметическое:          49.9043
+  Среднеквадратическое отклонение: 1.4079
+```
+Результат программы совпадает с ручным расчётом.
+ 
 ## Информация о разработчике
 ```
 Имя: Харитонов Дмитрий Олегович
 Группа: бИЦТ-261
 Вариант: 32
 ```
+ 
  
