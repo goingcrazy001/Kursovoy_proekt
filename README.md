@@ -450,7 +450,11 @@ $$\sum (Q_i-\bar Q)^2 \approx 25.7697, \quad S = \sqrt{\frac{25.7697}{13}} \appr
   Среднеквадратическое отклонение: 1.4079
 ```
 Результат программы совпадает с ручным расчётом.
- 
+
+## Работа программы
+<img width="657" height="548" alt="image" src="https://github.com/user-attachments/assets/6c8e5a5b-0df4-4df2-9007-0bb5735de830" />
+<img width="650" height="728" alt="image" src="https://github.com/user-attachments/assets/4f556126-61b8-411d-8955-353c28523508" />
+
 ## Информация о разработчике
 ```
 Имя: Харитонов Дмитрий Олегович
