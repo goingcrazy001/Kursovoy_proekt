@@ -210,38 +210,34 @@ $\boxed{Q(10)\approx66.44}$
 Текстовый файл, на каждой строке одно значение X (%). Дробная часть отделяется точкой. По умолчанию читается `test.txt`, расположенный в папке проекта. Файл `data.txt` содержит 40 измерений, `empty.txt` — пустой.
  
 ### Чтение файла
-Файл открывается функцией `fopen`, читается по одной строке функцией `read_line` и закрывается функцией `fclose`. Функция `read_line` читает строку функцией `fgets` и убирает символ конца строки с помощью `strcspn`. Функция `parse_number` переводит строку в число функцией `strtod` и проверяет, что строка разобрана целиком. Длина строки ограничена буфером `LINE_SIZE` (100 символов).
+Файл открывается функцией `fopen` и закрывается функцией `fclose`. Одна запись читается функцией `read_record`: значение считывается через `fscanf` с форматом `%lf`, по возвращаемому значению определяется, было ли это число. Остаток строки дочитывает `skip_rest`: если после числа есть лишние символы (например, `3.5abc`), запись считается ошибочной. Пустые строки `fscanf` пропускает сам.
  
 ### Чтение со стандартного потока ввода
-Функции `process_stream` передаётся любой поток. Для файла это `FILE*` от `fopen`, для клавиатуры — `stdin`. Отчёт при этом не ведётся (в `process_stream` передаётся `NULL`), результаты выводятся только на экран сразу после ввода каждой строки. Ввод заканчивается строкой `S`: для этого `process_stdin` передаёт в `process_stream` флаг `stop_on_word = 1` (для файла — 0).
- 
-### Блок-схема чтения из потока
-<img width="613" height="953" alt="image" src="https://github.com/user-attachments/assets/a2e307a9-ba33-4a35-923f-fabcc09be0f6" />
+Функции `process_stream` передаётся любой поток: `FILE*` от `fopen` или `stdin`. При вводе с клавиатуры отчёт не ведётся (`out = NULL`). Если строка не читается как число, она считывается как слово и сравнивается с `S` — это конец ввода.
 
-[Ссылка на блок-схему](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&dark=auto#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)
- 
-Если `out` не равен `NULL`, сообщения об ошибках и результаты записываются также в файл отчёта.
+### Блок-схема чтения из потока
+<img width="636" height="937" alt="image" src="https://github.com/user-attachments/assets/ac580f34-5032-4d8e-86e7-705c3f364b62" />
+
+[Ссылкка на блок-схему](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&viewer-ui=classic&highlight=0000ff&edit=_blank&layers=1&nav=1&title=JNFjbaf6af6aFAWcaw4wvab.drawio&dark=auto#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)
  
 ### Порядок обработки измерения
-Прочитать строку → проверить, что это число → получить X → проверить диапазон → вычислить Q → сохранить Q в массив → определить состояние → вывести результат → перейти к следующей строке. 
+Прочитать строку → проверить, что это число → получить X → проверить диапазон → вычислить Q → определить состояние → вывести результат → перейти к следующей строке. 
  
 ### Распределение обязанностей между функциями
 | Функция | Что делает |
 |:--|:--|
-| `process_file(name, q, q_count)` | только открывает входной файл и отчёт, вызывает `process_stream`, выводит итог, закрывает файлы |
-| `process_stream(in, out, stop_on_word, q, q_count)` | цикл обработки записей потока с накоплением Q, возвращает число записей |
-| `process_stdin(q, q_count)` | обрабатывает значения, введённые с клавиатуры (стандартный поток ввода) |
+| `process_file(name)` | открывает входной файл и отчёт, вызывает `process_stream`, закрывает файлы |
+| `process_stream(in, out, stop_on_word)` | цикл по записям потока и итоговая строка |
+| `read_record(in, stop_on_word, &X)` | читает одну запись и возвращает результат чтения |
+| `handle_record(out, index, status, X)` | проверяет запись, вычисляет Q и состояние |
+| `report_record`, `report_error` | выводят результат или ошибку на экран и в отчёт |
+| `print_result(stream, index, X, Q, state)` | форматирует строку результата |
+| `skip_rest(in)` | дочитывает строку и проверяет, не осталось ли лишних символов |
 | `process_manual_input()` | запрос X, проверка, вывод результата |
-| `print_result(stream, index, X, Q, state)` | форматирует строку с результатом; вызывается для экрана, файла отчёта и ручного ввода (при `index = -1` номер записи не печатается) |
-| `print_error(stream, index, reason)` | форматирует сообщение об ошибочной записи (экран и отчёт) |
-| `print_summary(stream, count)` | итог: «Конец файла. Записей: N» или «Файл пуст» |
-| `read_line`, `parse_number` | чтение строки (`fgets`) и перевод в число (`strtod`) |
-| `read_menu_choice()` | чтение пункта меню|
-| `calc_q`, `is_valid_x`, `control_q`, `state_name` | расчёт Q, проверка диапазона, определение состояния, текст состояния |
-| `accumulate_q` | добавляет значение Q в массив `Q[]` |
-| `calc_mean`, `calc_stddev` | среднее арифметическое и СКО |
-| `print_statistics` | проверяет объём данных и выводит статистику по `Q[1..14]` |
-| `show_menu`, `run_tests` | вывод меню, тестовые значения |
+| `calc_q`, `is_valid_x`, `control_q`, `state_name` | расчёт Q, проверка диапазона, состояние и его название |
+| `load_q_array`, `calc_mean`, `calc_stddev`, `print_statistics` | загрузка массива, среднее арифметическое, среднеквадратическое отклонение, вывод статистики |
+| `read_menu_choice`, `show_menu` | меню |
+| `run_tests` | тестовые значения |
  
 ### Управление программой
 | Пункт меню | Действие |
@@ -253,12 +249,15 @@ $\boxed{Q(10)\approx66.44}$
 | 5 | запустить тесты |
 | 6 | обработать ввод с клавиатуры (стандартный поток ввода) |
 | 7 | статистика по Q[1..14] |
+| 8 | изменить базовое значение Q |
+| 9 | изменить допуск, % |
+| 10 | изменить имя файла отчёта |
 | 0 | выход |
  
-Настройки хранятся в глобальных переменных `file_name` и `only_alarms`.
+Настройки хранятся в глобальных переменных `file_name`, `report_name`, `only_alarms`, `q_base` и `q_tolerance`. Имена файлов вводятся без пробелов.
  
 ### Запись результатов в файл
-При обработке файла результаты выводятся на экран и одновременно записываются в файл отчёта `report.txt`. Файл открывается в режиме `"w"`, то есть перезаписывается при каждой обработке. Строки с результатами выводит функция `print_result`, с ошибками — `print_error`.
+При обработке файла результаты выводятся на экран и одновременно записываются в файл отчёта (по умолчанию `report.txt`). Файл открывается в режиме `"w"`, то есть перезаписывается при каждой обработке. Результаты выводит функция `report_record`, ошибки — `report_error`.
 В отчёт всегда попадают все записи, включая ошибки. Режим «только тревоги» влияет только на экран. При вводе с клавиатуры отчёт не ведётся.
  
 ### Проверка на малом файле
@@ -288,7 +287,7 @@ $\boxed{Q(10)\approx66.44}$
 |:--|:--|
 | Файл не открывается | сообщение об ошибке, возврат в меню |
 | Файл отчёта не открывается | сообщение об ошибке, возврат в меню |
-| Имя отчёта совпадает с именем входного файла | сообщение об ошибке, входной файл не затирается |
+| Имя отчёта совпадает с именем входного файла | сообщение об ошибке |
 | Запись не является числом | сообщение, переход к следующей строке |
 | X вне диапазона 1–21 | сообщение, Q не вычисляется |
 | Конец ввода с клавиатуры | выводится итог, программа возвращается в меню |
@@ -305,6 +304,7 @@ $\boxed{Q(10)\approx66.44}$
    Допустимый диапазон X: 1 - 21 %
 ----------------------------------------------------
   Входной файл: data.txt | Отчёт: report.txt
+  Базовое Q: 50.00 | Допуск: 3.0 %
   Показ: все записи
 ----------------------------------------------------
   1 - обработать файл
@@ -314,6 +314,9 @@ $\boxed{Q(10)\approx66.44}$
   5 - тесты
   6 - обработать ввод с клавиатуры
   7 - статистика по Q[1..14]
+  8 - изменить базовое значение Q
+  9 - изменить допуск, %
+  10 - изменить имя файла отчёта
   0 - выход
  
   Ваш выбор: 1
@@ -399,7 +402,7 @@ S
 ## Задание 4 (КТ4). Статистический анализ
  
 ### Накопление данных
-При обработке файла (пункт 1) или ввода с клавиатуры (пункт 6) каждое вычисленное значение $Q$ сохраняется в массив `Q[]` объёмом $N=40$ (константа `N_MEASUREMENTS`). Ошибочные записи в массив не попадают. При каждой новой обработке массив заполняется заново; если значений больше 40, в массив попадают первые 40. Ручной ввод (пункт 4) массив не изменяет.
+При выборе пункта 7 функция `load_q_array` читает выбранный входной файл и сохраняет значения $Q$ корректных записей в массив `Q[]` объёмом $N=40$ (не более первых 40). Ошибочные записи пропускаются. Ввод с клавиатуры в статистике не участвует.
  
 Статистика считается по подмассиву $Q[1..14]$ (константа `STAT_COUNT`) и выводится пунктом меню 7. Если накоплено меньше 14 значений, программа сообщает, что данных недостаточно.
  
@@ -408,7 +411,7 @@ S
  
 $$\bar Q = \frac{1}{n}\sum_{i=1}^{n} Q_i$$
  
-Среднеквадратическое отклонение (выборочное):
+Среднеквадратическое отклонение:
  
 $$S = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}\left(Q_i-\bar Q\right)^2}$$
  
@@ -439,7 +442,7 @@ $$\sum Q_i = 698.66, \quad \bar Q = \frac{698.66}{14} \approx 49.9043$$
 $$\sum (Q_i-\bar Q)^2 \approx 25.7697, \quad S = \sqrt{\frac{25.7697}{13}} \approx 1.4079$$
  
 ### Вывод программы
-После обработки `data.txt` (пункты 2 и 1) выбран пункт 7:
+Выбран файл `data.txt` (пункт 2), затем пункт 7:
 ```
   Накоплено значений Q: 40 из 40
   Статистика по подмассиву Q[1..14]:
