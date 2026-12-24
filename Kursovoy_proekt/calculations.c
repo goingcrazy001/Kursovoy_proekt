@@ -29,8 +29,8 @@ int is_valid_x(double X)
 // Возвращает: STATE_NORMAL, STATE_LOW или STATE_HIGH.
 ProcessState control_q(double Q)
 {
-	double diff = Q - Q_BASE;                 // отклонение от базового значения
-	double limit = Q_TOLERANCE * Q_BASE;      // допустимое отклонение
+	double diff = Q - q_base;                 // отклонение от базового значения
+	double limit = q_tolerance * q_base;      // допустимое отклонение
 
 	if (fabs(diff) <= limit) {
 		return STATE_NORMAL;
@@ -114,12 +114,24 @@ void print_result(FILE* stream, int index, double X, double Q, ProcessState stat
 	fprintf(stream, "X = %.2lf  Q = %.2lf  %s\n", X, Q, state_name(state));
 }
 
-// Выводит результат записи на экран (с учётом only_alarms) и в отчёт.
+// Выводит результат обработки одной записи на экран и в файл отчёта
+// (сообщение об ошибке или результаты вычисления индикатора Q) с учётом only_alarms.
 // Параметры: out - файл отчёта или NULL; index - номер записи;
-// X - измерение; Q - индикатор; state - состояние процесса.
+// X - измерение; Q - индикатор; state - состояние процесса; status - код обработки.
 // Возвращает: ничего.
-void report_record(FILE* out, int index, double X, double Q, ProcessState state)
+void report_record(FILE* out, int index, double X, double Q, ProcessState state, RecordStatus status)
 {
+	if (status != RECORD_OK) {
+		const char* reason = "это не число";
+		if (status == RECORD_RANGE) {
+			reason = "вне диапазона";
+		}
+		printf("  %d) ОШИБКА: %s\n", index, reason);
+		if (out != NULL) {
+			fprintf(out, "  %d) ОШИБКА: %s\n", index, reason);
+		}
+		return;
+	}
 	if (only_alarms == 0 || state != STATE_NORMAL) {
 		print_result(stdout, index, X, Q, state);
 	}
@@ -128,33 +140,22 @@ void report_record(FILE* out, int index, double X, double Q, ProcessState state)
 	}
 }
 
-// Сообщает об ошибочной записи на экран и в отчёт.
-// Параметры: out - файл отчёта или NULL; index - номер записи; reason - причина.
-// Возвращает: ничего.
-void report_error(FILE* out, int index, const char* reason)
+// Проверяет запись, вычисляет Q и определяет состояние.
+// Параметры: status, X — результат чтения и число; Q, state — результаты расчёта.
+// Возвращает: код результата обработки.
+// Указатели используются для передачи вычисленного значения Q и состояния процесса в вызывающую функцию,
+// поскольку оператор return возвращает статус обработки записи.
+RecordStatus handle_record(RecordStatus status, double X, double* Q, ProcessState* state)
 {
-	printf("  %d) ОШИБКА: %s\n", index, reason);
-	if (out != NULL) {
-		fprintf(out, "  %d) ОШИБКА: %s\n", index, reason);
-	}
-}
-
-// Обрабатывает одну прочитанную запись: проверка, расчёт Q, контроль.
-// Параметры: out - файл отчёта или NULL; index - номер записи;
-// status - результат чтения; X - прочитанное число.
-// Возвращает: ничего.
-void handle_record(FILE* out, int index, RecordStatus status, double X)
-{
-	if (status == RECORD_NOT_NUMBER) {
-		report_error(out, index, "это не число");
-		return;
+	if (status != RECORD_OK) {
+		return status;
 	}
 	if (!is_valid_x(X)) {
-		report_error(out, index, "вне диапазона");
-		return;
+		return RECORD_RANGE;
 	}
-	double Q = calc_q(X);
-	report_record(out, index, X, Q, control_q(Q));
+	*Q = calc_q(X);
+	*state = control_q(*Q);
+	return RECORD_OK;
 }
 
 // Потоковая обработка: читает записи по одной до конца ввода
@@ -170,17 +171,20 @@ void process_stream(FILE* in, FILE* out, int stop_on_word)
 
 	while (status != RECORD_END) {
 		count++;
-		handle_record(out, count, status, X);
+		double Q = 0.0;
+		ProcessState state = STATE_NORMAL;
+		status = handle_record(status, X, &Q, &state);
+		report_record(out, count, X, Q, state, status);
 		status = read_record(in, stop_on_word, &X);
 	}
 
-	char summary[LINE_SIZE] = "  Файл пуст";
-	if (count > 0) {
-		sprintf(summary, "  Конец файла. Записей: %d", count);
+	if (count == 0) {
+		printf("  Файл пуст\n");
+		if (out != NULL) fprintf(out, "  Файл пуст\n");
 	}
-	printf("%s\n", summary);
-	if (out != NULL) {
-		fprintf(out, "%s\n", summary);
+	else {
+		printf("  Конец файла. Записей: %d\n", count);
+		if (out != NULL) fprintf(out, "  Конец файла. Записей: %d\n", count);
 	}
 }
 

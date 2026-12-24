@@ -46,6 +46,7 @@ typedef enum {
 typedef enum {
 	RECORD_OK,          // прочитано число
 	RECORD_NOT_NUMBER,  // в строке не число
+	RECORD_RANGE,       // число вне диапазона
 	RECORD_END          // конец ввода
 } RecordStatus;
 
@@ -69,12 +70,11 @@ int read_menu_choice(void);
 
 // Вывод
 void print_result(FILE* stream, int index, double X, double Q, ProcessState state);
-void report_record(FILE* out, int index, double X, double Q, ProcessState state);
-void report_error(FILE* out, int index, const char* reason);
+void report_record(FILE* out, int index, double X, double Q, ProcessState state, RecordStatus status);
 void show_menu(const char* current_file);
 
 // Потоковая обработка
-void handle_record(FILE* out, int index, RecordStatus status, double X);
+RecordStatus handle_record(RecordStatus status, double X, double* Q, ProcessState* state);
 void process_stream(FILE* in, FILE* out, int stop_on_word);
 int process_file(const char* name);
 void process_manual_input(void);
